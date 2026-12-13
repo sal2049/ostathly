@@ -111,23 +111,173 @@ async def _whoami(ctx, base_url: str, page=None) -> dict[str, Any] | None:
 
 
 def _consent_html(university: University, cookie_names: list[str]) -> str:
-    names = "".join(f"<li><code>{html.escape(n)}</code></li>" for n in cookie_names)
+    from ..ui import fonts_css, university_logo_data_uri
+
+    uni_label = html.escape(university.name_ar or university.name_en)
+    host_label = html.escape(university.host)
+    short_label = html.escape(university.short or university.id.upper())
+    logo_uri = university_logo_data_uri(university.id)
+    if logo_uri:
+        uni_mark = f'<span class="uni-logo" title="{uni_label}"><img src="{logo_uri}" alt="{short_label}"></span>'
+    else:
+        uni_mark = f'<span class="uni-fallback">{short_label}</span>'
+
+    cookie_chips = "".join(f"<code>{html.escape(n)}</code>" for n in cookie_names)
+    cookie_count = len(cookie_names)
+    check_svg = (
+        '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" '
+        'stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">'
+        '<circle cx="12" cy="12" r="9.5"/><path d="m8.5 12.2 2.3 2.3 4.8-5"/></svg>'
+    )
+    lock_svg = (
+        '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" '
+        'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'
+        '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11"/></svg>'
+    )
+    chev_svg = (
+        '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" '
+        'stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>'
+    )
+
     return f"""<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
-<title>Ostathly – consent</title>
-<style>body{{font-family:-apple-system,system-ui,sans-serif;max-width:640px;margin:40px auto;padding:0 16px;line-height:1.6}}
-.en{{direction:ltr;text-align:left;color:#444}} button{{font-size:16px;padding:10px 18px;margin:8px;border-radius:8px;border:1px solid #888;cursor:pointer}}
-#allow{{background:#1f5fbf;color:#fff;border-color:#1f5fbf}} code{{background:#f2f2f2;padding:1px 5px;border-radius:4px}}</style></head>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>أستاذلي · ربط الحساب</title>
+<style>
+{fonts_css()}
+:root{{
+  --bg:#09090b;--card:#151517;--rec:#0d0d0f;--fg:#f5f5f7;--fg-soft:#d4d4d8;--muted:#8e8e93;
+  --line:rgba(255,255,255,.085);--line-soft:rgba(255,255,255,.05);
+  --blush:#ffd3c7;--blush-fg:#1a1412;--ok:#34c77b;--ok-bg:rgba(52,199,123,.13);
+  --cta:#2471bc;--cta-h:#2d80d1;--ghost:rgba(255,255,255,.05);--ghost-h:rgba(255,255,255,.09);
+  --logo-filter:brightness(0) invert(1);--logo-opacity:.96;
+}}
+@media (prefers-color-scheme:light){{:root{{
+  --bg:#f4f4f5;--card:#ffffff;--rec:#f4f4f5;--fg:#111113;--fg-soft:#2c2c30;--muted:#6e6e73;
+  --line:rgba(0,0,0,.09);--line-soft:rgba(0,0,0,.055);
+  --blush:#ffe0d6;--blush-fg:#2b1510;--ok:#0e9f6e;--ok-bg:rgba(14,159,110,.11);
+  --cta:#1d6eb8;--cta-h:#175b9a;--ghost:rgba(0,0,0,.04);--ghost-h:rgba(0,0,0,.08);
+  --logo-filter:brightness(0);--logo-opacity:.86;
+}}}}
+*{{box-sizing:border-box;margin:0;padding:0}}
+body{{
+  min-height:100vh;display:flex;align-items:center;justify-content:center;padding:28px 16px;
+  background:var(--bg);color:var(--fg);
+  font:400 14px/1.6 "Thmanyah Sans",-apple-system,BlinkMacSystemFont,"SF Pro Arabic","Noto Sans Arabic",system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;
+}}
+.card{{
+  width:100%;max-width:468px;background:var(--card);border:1px solid var(--line);
+  border-radius:24px;padding:24px;display:flex;flex-direction:column;gap:18px;
+  box-shadow:0 20px 50px -24px rgba(0,0,0,.65);
+}}
+.head{{display:flex;align-items:center;justify-content:space-between;gap:14px}}
+.uni-logo{{display:inline-flex;align-items:center;background:transparent;border:0;padding:0;flex-shrink:0}}
+.uni-logo img{{display:block;height:36px;width:auto;max-width:150px;object-fit:contain;filter:var(--logo-filter);opacity:var(--logo-opacity)}}
+.uni-fallback{{display:inline-flex;align-items:center;height:34px;padding:0 10px;border-radius:10px;background:var(--rec);border:1px solid var(--line);font-size:12px;font-weight:700}}
+.hero{{display:flex;flex-direction:column;gap:4px}}
+.kicker{{font-size:12.5px;color:var(--muted);line-height:1.35}}
+.title{{font-size:21px;font-weight:700;line-height:1.3;color:var(--fg)}}
+.pill{{
+  display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;
+  padding:5px 12px;border-radius:999px;background:var(--blush);color:var(--blush-fg);white-space:nowrap;flex-shrink:0;
+}}
+.sub-line{{font-size:13.5px;color:var(--fg-soft);line-height:1.55;margin-top:2px}}
+.host-chip{{display:inline-block;direction:ltr;unicode-bidi:isolate;font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:12px;color:var(--muted)}}
+.rec{{
+  background:var(--rec);border:1px solid var(--line-soft);border-radius:16px;padding:15px 16px;
+  display:flex;flex-direction:column;gap:11px;
+}}
+.item{{display:flex;align-items:flex-start;gap:10px;font-size:13.5px;color:var(--fg);line-height:1.48}}
+.item svg{{color:var(--ok);flex-shrink:0;margin-top:3px}}
+.item small{{display:block;font-size:12px;color:var(--muted);margin-top:1px}}
+details{{border-top:1px solid var(--line-soft);padding-top:10px;margin-top:2px}}
+summary{{
+  list-style:none;cursor:pointer;font-size:12px;font-weight:500;color:var(--muted);
+  display:inline-flex;align-items:center;gap:6px;user-select:none;
+}}
+summary::-webkit-details-marker{{display:none}}
+summary svg{{transition:transform 150ms ease}}
+details[open] summary svg{{transform:rotate(180deg)}}
+summary:hover{{color:var(--fg)}}
+.chips{{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px;direction:ltr;justify-content:flex-end}}
+.chips code{{
+  font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:11px;
+  padding:3px 8px;border-radius:7px;background:var(--card);border:1px solid var(--line-soft);color:var(--muted);
+}}
+.actions{{display:flex;flex-direction:column;gap:8px}}
+button{{
+  width:100%;font-family:inherit;border-radius:14px;cursor:pointer;transition:background 150ms ease,transform 100ms ease;
+}}
+button:active{{transform:translateY(1px)}}
+#allow{{
+  min-height:48px;border:0;background:var(--cta);color:#fff;font-size:14.5px;font-weight:700;padding:12px 18px;
+}}
+#allow:hover{{background:var(--cta-h)}}
+#cancel{{
+  min-height:42px;border:1px solid var(--line);background:var(--ghost);color:var(--muted);font-size:13.5px;font-weight:500;padding:10px 16px;
+}}
+#cancel:hover{{background:var(--ghost-h);color:var(--fg)}}
+.foot{{
+  display:flex;align-items:center;justify-content:center;gap:7px;
+  font-size:12px;color:var(--muted);text-align:center;line-height:1.5;
+}}
+.foot svg{{opacity:.72;flex-shrink:0}}
+.done-box{{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:14px 6px}}
+.done-icon{{width:44px;height:44px;border-radius:14px;background:var(--ok-bg);color:var(--ok);display:inline-flex;align-items:center;justify-content:center}}
+.done-icon.muted{{background:var(--rec);color:var(--muted)}}
+</style></head>
 <body>
-<h2>أستاذلي – موافقة على حفظ الجلسة</h2>
-<p>سجّلت الدخول بنجاح إلى بلاك بورد <b>{html.escape(university.name_ar or university.name_en)}</b>.
-سيحفظ أستاذلي <b>ملفات تعريف الارتباط الخاصة بـ {html.escape(university.host)} فقط</b>، مشفّرة على جهازك، ليتمكن من قراءة مقرراتك.
-لا نرى كلمة المرور ولا نحفظها.</p>
-<div class="en"><p>You are logged in to Blackboard at <b>{html.escape(university.host)}</b>. Ostathly will keep
-<b>only the cookies for this host</b>, encrypted on this computer, so it can read your courses. Your password is never seen or stored.
-These cookies let Ostathly act as you on Blackboard until they expire or you disconnect.</p>
-<p>Cookies:</p><ul>{names}</ul></div>
-<button id="allow" onclick="window.__ostathlyChoice='allow';document.body.innerHTML='<h3>✔ تم – Done. You can close this window.</h3>'">موافق / Allow</button>
-<button onclick="window.__ostathlyChoice='deny';document.body.innerHTML='<h3>Cancelled.</h3>'">إلغاء / Cancel</button>
+<div class="card" id="card">
+  <div class="head">
+    {uni_mark}
+    <span class="pill">آمن ومحلي</span>
+  </div>
+
+  <div class="hero">
+    <div class="kicker">جاهز للربط مع أستاذلي</div>
+    <h2 class="title">تم تسجيل دخولك بنجاح</h2>
+    <p class="sub-line">
+      تأكيد أخير لربط حسابك في <strong>{uni_label}</strong> (<span class="host-chip">{host_label}</span>) مع مساعدك الذكي على هذا الجهاز.
+    </p>
+  </div>
+
+  <div class="rec">
+    <div class="item">
+      {check_svg}
+      <div><strong>جلسة مشفّرة على جهازك فقط</strong><small>مفتاح التشفير محفوظ في سلسلة مفاتيح نظامك ولا يغادر جهازك أبدًا.</small></div>
+    </div>
+    <div class="item">
+      {check_svg}
+      <div><strong>كلمة مرورك تبقى لك</strong><small>أستاذلي لا يرى أو يحفظ كلمة المرور في أي وقت.</small></div>
+    </div>
+    <div class="item">
+      {check_svg}
+      <div><strong>تحكم كامل بيدك</strong><small>قراءة المقررات والمواعيد والدرجات، ولا يُسلَّم أي واجب بدون ضغطة منك.</small></div>
+    </div>
+    <details>
+      <summary>{chev_svg}<span>التفاصيل التقنية (الجلسة المحفوظة: {cookie_count})</span></summary>
+      <div class="chips">{cookie_chips}</div>
+    </details>
+  </div>
+
+  <div class="actions">
+    <button id="allow" type="button">متابعة وربط الحساب</button>
+    <button id="cancel" type="button">إلغاء</button>
+  </div>
+
+  <p class="foot">{lock_svg}<span>يمكنك فصل الحساب في أي وقت عبر <span class="host-chip">ostathly logout</span></span></p>
+</div>
+<script>
+const card = document.getElementById("card");
+document.getElementById("allow").addEventListener("click", () => {{
+  window.__ostathlyChoice = "allow";
+  card.innerHTML = '<div class="done-box"><span class="done-icon">{check_svg}</span><h2 class="title">تم ربط حسابك بنجاح</h2><p class="sub-line">يمكنك إغلاق هذه النافذة الآن والعودة إلى مساعدك الذكي.</p></div>';
+}});
+document.getElementById("cancel").addEventListener("click", () => {{
+  window.__ostathlyChoice = "deny";
+  card.innerHTML = '<div class="done-box"><span class="done-icon muted">{lock_svg}</span><h2 class="title">تم الإلغاء</h2><p class="sub-line">لم يتم حفظ أي بيانات على جهازك. يمكنك إغلاق هذه النافذة.</p></div>';
+}});
+</script>
 </body></html>"""
 
 

@@ -280,3 +280,12 @@ def test_ui_cards_bundle_thmanyah_font_and_university_logos():
     assert "changes_applied" in ui.load("submit_review.html")
     assert ui.university_logo_data_uri("uoh") is not None
     assert ui.university_logo_data_uri("unknown_uni_xyz") is None
+
+    from ostathly.session.login_helper import _consent_html
+    from ostathly.universities import resolve
+
+    consent = _consent_html(resolve("qu"), ["BbRouter", "JSESSIONID"])
+    assert "Thmanyah Sans" in consent
+    assert "data:image/webp;base64," in consent
+    assert 'id="allow"' in consent and 'id="cancel"' in consent
+    assert "—" not in consent and "BbRouter" in consent
