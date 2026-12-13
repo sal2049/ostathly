@@ -1,0 +1,26 @@
+.venv/
+__pycache__/
+*.pyc
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.env
+# never commit sessions, probe reports, HAR files or generated output
+*.enc
+probe-report*.json
+*.har
+.ostathly/
+Generated/
+# the landing page build scripts live in site/build (not a build output)
+!site/build/
+# Thmanyah licence: font files must never be committed or hosted
+site/**/*.otf
+site/**/*.ttf
+site/**/*.woff
+site/**/*.woff2
+# glyph outlines generated from the font are derived from it, so they stay local too
+site/build/outlines.json
+
+# taste-skill gate output (screenshots and reports)
+.taste-skill/

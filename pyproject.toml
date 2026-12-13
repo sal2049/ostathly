@@ -1,0 +1,58 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "ostathly"
+version = "1.0.0"
+description = "Ostathly (أستاذلي): local-first open-source Blackboard MCP server for Saudi universities — read courses, deadlines, materials, grades, and submit assignments only after you press Submit."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Salman Alhdairs" }]
+keywords = ["mcp", "model-context-protocol", "blackboard", "claude", "antigravity", "gemini", "cursor", "codex", "saudi-arabia", "arabic", "students"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Education",
+  "Natural Language :: Arabic",
+  "Natural Language :: English",
+  "Operating System :: MacOS",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: Education",
+]
+
+dependencies = [
+  "mcp>=2.3,<3",
+  "httpx>=0.27",
+  "playwright>=1.47",
+  "cryptography>=43",
+  "keyring>=25",
+  "pydantic>=2.8",
+  "pyyaml>=6",
+  "beautifulsoup4>=4.12",
+  "python-docx>=1.1",
+  "python-pptx>=1.0",
+  "pypdfium2>=4.30",
+  "uvicorn>=0.30",
+  "starlette>=0.38",
+]
+
+[project.urls]
+Homepage = "https://github.com/sal2049/ostathly"
+Issues = "https://github.com/sal2049/ostathly/issues"
+Security = "https://github.com/sal2049/ostathly/security/policy"
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "pytest-asyncio>=0.24", "respx>=0.21", "pypdf>=5"]
+
+[project.scripts]
+ostathly = "ostathly.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/ostathly"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"

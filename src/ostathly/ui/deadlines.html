@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>أستاذلي · المواعيد القادمة</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<div class="shell" id="root">
+  <div class="skeleton">
+    <svg class="spin" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
+    <span>جاري تحميل المواعيد القادمة...</span>
+  </div>
+</div>
+<script>
+/*UNI_LOGOS*/
+/*BRIDGE*/
+const CHECK_CIRCLE = '<circle cx="12" cy="12" r="9.5" stroke-width="1.75"/><path d="m8.5 12.2 2.3 2.3 4.8-5" stroke-width="1.85"/>';
+const CLOCK_ICON = '<circle cx="12" cy="12" r="9.5" stroke-width="1.9"/><path d="M12 7v5l3.2 1.8" stroke-width="1.9"/>';
+const root = document.getElementById("root");
+
+function countLabel(n) {
+  if (n === 0) return "لا توجد واجبات";
+  if (n === 1) return "واجب واحد";
+  if (n === 2) return "واجبان";
+  if (n <= 10) return n + " واجبات";
+  return n + " واجب";
+}
+
+OST.start((result) => {
+  const d = OST.data(result);
+  root.innerHTML = "";
+  if (result.isError || d.error) {
+    root.append(OST.el("div", { class: "banner danger" }, OST.el("strong", {}, d.message || "تعذّر تحميل المواعيد.")));
+    return;
+  }
+  const items = d.deadlines || [];
+  const days = d.days || 7;
+  const head = OST.el("div", { class: "card-head" },
+    OST.el("div", { class: "head-identity" },
+      OST.uniBadge(d.university, d),
+      OST.el("div", { class: "head-titles" },
+        OST.el("span", { class: "head-kicker" }, "خلال " + days + " أيام قادمة"),
+        OST.el("h2", { class: "head-title" }, "المواعيد القادمة")
+      )
+    ),
+    OST.el("span", { class: items.length ? "pill blush" : "pill ok" },
+      OST.svg(items.length ? CLOCK_ICON : CHECK_CIRCLE, 13),
+      OST.el("span", {}, countLabel(items.length))
+    )
+  );
+  root.append(head);
+
+  if (!items.length) {
+    root.append(OST.el("div", { class: "list-panel" },
+      OST.el("div", { class: "empty-state" },
+        OST.el("span", { class: "head-icon ok" }, OST.svg(CHECK_CIRCLE, 18)),
+        OST.el("div", { class: "list-title" }, "لا توجد مواعيد تسليم خلال هذه الفترة"),
+        OST.el("div", { class: "list-sub" }, "جميع واجباتك للأيام " + days + " القادمة منجزة.")
+      )
+    ));
+  } else {
+    const list = OST.el("div", { class: "list-panel" });
+    const statusBadge = (raw) => {
+      const s = String(raw || "not_submitted").toLowerCase();
+      if (s === "not_submitted" || s === "inprogress" || s === "in_progress") {
+        return OST.el("span", { class: "pill warn" }, "لم يُسلَّم");
+      }
+      if (s === "completed" || s === "graded") {
+        return OST.el("span", { class: "pill ok" }, "مُقيَّم");
+      }
+      return OST.el("span", { class: "pill ok" }, "تم التسليم");
+    };
+    for (const it of items) {
+      list.append(OST.el("div", { class: "list-row" },
+        OST.el("div", { style: "min-width:0;flex:1" },
+          OST.el("div", { class: "list-title", dir: "auto" }, it.title || ""),
+          OST.el("div", { class: "list-sub", dir: "auto" }, it.course_name || "")
+        ),
+        OST.el("div", { class: "list-end" },
+          OST.el("div", { class: "due-text" }, it.due_riyadh || "-"),
+          statusBadge(it.submission_status)
+        )
+      ));
+    }
+    root.append(list);
+  }
+
+  if (d.hidden_non_assignment_items) {
+    const n = d.hidden_non_assignment_items;
+    root.append(OST.el("div", { class: "foot-note" },
+      "تم إخفاء " + n + " عناصر غير واجبات (اختبارات أو استبيانات)."
+    ));
+  }
+});
+</script>
+</body>
+</html>

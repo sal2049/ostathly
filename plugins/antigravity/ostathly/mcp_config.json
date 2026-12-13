@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "ostathly": {
+      "command": "ostathly",
+      "args": [
+        "mcp"
+      ]
+    }
+  }
+}

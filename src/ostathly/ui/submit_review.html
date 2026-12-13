@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>أستاذلي · راجع قبل الإرسال</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<div class="shell" id="root">
+  <div class="skeleton">
+    <svg class="spin" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
+    <span>جاري تجهيز بطاقة المراجعة...</span>
+  </div>
+</div>
+<script>
+/*UNI_LOGOS*/
+/*BRIDGE*/
+const ICONS = {
+  checkCircle: '<circle cx="12" cy="12" r="9.5" stroke-width="1.75"/><path d="m8.5 12.2 2.3 2.3 4.8-5" stroke-width="1.85"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  clock: '<circle cx="12" cy="12" r="9.5" stroke-width="1.9"/><path d="M12 7v5l3.2 1.8" stroke-width="1.9"/>',
+  eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>',
+  lock: '<rect x="4" y="11" width="16" height="10" rx="2" stroke-width="1.8"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11" stroke-width="1.8"/>',
+  alert: '<circle cx="12" cy="12" r="9.5" stroke-width="1.8"/><path d="M12 8v4.5M12 16h.01" stroke-width="1.9"/>',
+  chevron: '<path d="m6 9 6 6 6-6"/>',
+  sparkles: '<path d="M12 3v3m0 12v3M3 12h3m12 0h3m-2.6-6.4-2.1 2.1m-8.6 8.6-2.1 2.1m0-12.8 2.1 2.1m8.6 8.6 2.1 2.1" stroke-width="1.7"/>',
+  spin: '<path d="M21 12a9 9 0 1 1-6.219-8.56"/>',
+};
+
+function bbMarkSvg() {
+  const s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  s.setAttribute("width", "18");
+  s.setAttribute("height", "18");
+  s.setAttribute("viewBox", "0 0 24 24");
+  s.setAttribute("fill", "none");
+  s.setAttribute("class", "bb-mark");
+  s.setAttribute("aria-hidden", "true");
+  s.innerHTML =
+    '<path d="M3 5.2h18" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" opacity="0.85"/>' +
+    '<text x="12" y="15.8" text-anchor="middle" fill="currentColor" font-family="Georgia,serif" font-weight="700" font-size="11.5" letter-spacing="-0.4">Bb</text>' +
+    '<path d="M3 19.2c4.5-1.4 13.5-1.4 18 0" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" opacity="0.85"/>';
+  return s;
+}
+
+const root = document.getElementById("root");
+let timerHandle = null;
+
+function extOf(name) {
+  const m = String(name || "").match(/\.([a-z0-9]{1,5})$/i);
+  return m ? m[1].toLowerCase() : "file";
+}
+
+function fmtTimer(sec) {
+  const s = Math.max(0, Math.floor(sec));
+  const m = Math.floor(s / 60);
+  const r = s % 60;
+  return m + ":" + String(r).padStart(2, "0");
+}
+
+function attemptsLabel(attemptsLeft, isResubmit, nextAttempt) {
+  if (attemptsLeft === 1) return { text: "المحاولة الأخيرة متبقية", warn: true };
+  if (attemptsLeft === 2) return { text: "باقي محاولتان", warn: false };
+  if (attemptsLeft != null && attemptsLeft > 2) return { text: "باقي " + attemptsLeft + " محاولات", warn: false };
+  return { text: "محاولات غير محدودة", warn: false };
+}
+
+function render(result) {
+  if (timerHandle) { clearInterval(timerHandle); timerHandle = null; }
+  const d = OST.data(result);
+  const token = (result._meta || {})["ostathly/review_token"];
+  root.innerHTML = "";
+
+  if (result.isError || d.error) {
+    const head = OST.el("div", { class: "card-head" },
+      OST.el("div", { class: "head-identity" },
+        OST.el("span", { class: "head-icon danger" }, OST.svg(ICONS.alert, 18)),
+        OST.el("div", { class: "head-titles" },
+          OST.el("span", { class: "head-kicker" }, "تعذّر تجهيز البطاقة"),
+          OST.el("h2", { class: "head-title" }, "لا يمكن تسليم هذا الملف")
+        )
+      )
+    );
+    const errBox = OST.el("div", { class: "banner danger" },
+      OST.svg(ICONS.alert, 16),
+      OST.el("div", {},
+        OST.el("strong", {}, d.message || "تعذّر تجهيز التسليم."),
+        d.error ? OST.el("small", { class: "mono" }, d.error) : null
+      )
+    );
+    root.append(head, errBox);
+    return;
+  }
+
+  const f = d.file || {};
+  const ext = extOf(f.name);
+  const attemptsLeft = d.attempts_left;
+  const prevAttempts = Number(d.previous_attempts_count || 0);
+  const nextAttempt = Number(d.next_attempt_number || (prevAttempts + 1));
+  const isResubmit = prevAttempts > 0;
+  let remaining = Number(d.expires_in_seconds || 300);
+
+  // Header: transparent white uni logo + kicker & assignment title + blush countdown pill
+  const statusPill = OST.el("span", { class: "pill blush" },
+    OST.svg(ICONS.clock, 13),
+    OST.el("span", { id: "ost-timer", dir: "ltr" }, fmtTimer(remaining))
+  );
+
+  const uniLogo = OST.uniBadge(d.university, d);
+  const head = OST.el("div", { class: "card-head" },
+    OST.el("div", { class: "head-identity" },
+      uniLogo,
+      OST.el("div", { class: "head-titles" },
+        OST.el("span", { class: "head-kicker" }, "راجع قبل الإرسال"),
+        OST.el("h2", { class: "head-title", dir: "auto", title: d.assignment_title || "" }, d.assignment_title || "واجب")
+      )
+    ),
+    statusPill
+  );
+
+  // Recessed file panel
+  const previewBtn = OST.el("button", { class: "btn-ghost", type: "button" },
+    OST.svg(ICONS.eye, 13),
+    OST.el("span", {}, "معاينة")
+  );
+  previewBtn.addEventListener("click", async () => {
+    const res = await OST.openFile(d.file_uri, d.file_path);
+    const label = previewBtn.querySelector("span");
+    if (res.mode === "copied" && label) {
+      label.textContent = "تم النسخ";
+      setTimeout(() => { label.textContent = "معاينة"; }, 1800);
+    }
+  });
+
+  const shortHash = f.sha256 ? String(f.sha256).slice(0, 12) + "..." : "";
+  const details = OST.el("details", { class: "verify-details" },
+    OST.el("summary", {},
+      OST.svg(ICONS.chevron, 13),
+      OST.el("span", {}, "التحقق من الملف"),
+      shortHash ? OST.el("span", { dir: "ltr", style: "opacity:0.75;font-family:var(--ost-mono);font-size:11px" }, "(" + shortHash + ")") : null
+    ),
+    OST.el("div", { class: "verify-grid" },
+      OST.el("span", { class: "k" }, "المسار"), OST.el("span", { class: "mono" }, d.file_path || "-"),
+      OST.el("span", { class: "k" }, "SHA-256"), OST.el("span", { class: "mono" }, f.sha256 || "-")
+    )
+  );
+  details.addEventListener("toggle", () => OST.resize());
+
+  const subParts = [OST.formatBytes(f.size)];
+  if (d.course_name || d.course_id) subParts.push(d.course_name || d.course_id);
+
+  const filePanel = OST.el("div", { class: "recessed" },
+    OST.el("div", { class: "file-row" },
+      OST.docThumb(ext),
+      OST.el("div", { class: "file-info" },
+        OST.el("div", { class: "file-name", dir: "auto", title: f.name || "" }, f.name || "file"),
+        OST.el("div", { class: "file-sub", dir: "auto", title: subParts.join(" · ") }, subParts.join(" · "))
+      ),
+      (d.file_uri || d.file_path) ? previewBtn : null
+    ),
+    details
+  );
+
+  // Compact 2-column green-check grid
+  const attInfo = attemptsLabel(attemptsLeft, isResubmit, nextAttempt);
+  const checkItems = [
+    {
+      label: isResubmit ? "المحاولة #" + nextAttempt + " · إعادة تسليم" : "المحاولة #" + nextAttempt,
+      ltr: null,
+      warn: false,
+    },
+    { label: attInfo.text, ltr: null, warn: attInfo.warn },
+    d.due_riyadh
+      ? { label: "الموعد: ", ltr: d.due_riyadh, warn: false }
+      : { label: "بدون موعد تسليم محدد", ltr: null, warn: false },
+    isResubmit && d.last_submitted_riyadh
+      ? { label: "آخر تسليم: ", ltr: d.last_submitted_riyadh, warn: false }
+      : { label: "بصمة الملف موثّقة", ltr: null, warn: false },
+  ];
+
+  const checkGrid = OST.el("div", { class: "check-grid" },
+    ...checkItems.map((it) => {
+      const fullTitle = it.label + (it.ltr || "");
+      return OST.el("div", { class: "check-item" + (it.warn ? " warn" : ""), title: fullTitle },
+        OST.svg(it.warn ? ICONS.alert : ICONS.checkCircle, 16),
+        OST.el("span", {}, it.label, it.ltr ? OST.el("span", { dir: "ltr", style: "unicode-bidi:isolate" }, it.ltr) : null)
+      );
+    })
+  );
+
+  // Optional "What changed" panel (kept visible whenever changes_applied is present)
+  const changes = Array.isArray(d.changes_applied) ? d.changes_applied.filter(Boolean) : [];
+  let changesPanel = null;
+  if (changes.length) {
+    changesPanel = OST.el("div", { class: "changes-panel" },
+      OST.el("div", { class: "changes-head" },
+        OST.el("span", { class: "changes-title" },
+          OST.svg(ICONS.checkCircle, 14),
+          OST.el("span", {}, "التعديلات المطبّقة على الملف")
+        ),
+        OST.el("span", { class: "changes-count" }, String(changes.length))
+      ),
+      OST.el("ul", { class: "changes-list" },
+        ...changes.map((c) =>
+          OST.el("li", {},
+            OST.el("span", { class: "changes-dot", "aria-hidden": "true" }),
+            OST.el("span", { dir: "auto" }, String(c))
+          )
+        )
+      )
+    );
+  }
+
+  // Recessed iOS-style toggle confirmation bar
+  const cb = OST.el("input", { type: "checkbox", id: "ost-rev", role: "switch" });
+  const toggleBar = OST.el("label", { class: "toggle-bar", for: "ost-rev" },
+    cb,
+    OST.el("span", { class: "toggle-label" }, "فتحت الملف وراجعته"),
+    OST.el("span", { class: "switch-track", "aria-hidden": "true" },
+      OST.el("span", { class: "switch-thumb" })
+    )
+  );
+
+  // Full-width Blackboard CTA button
+  const submitBtn = OST.el("button", { class: "btn-submit", type: "button", disabled: true },
+    OST.el("span", {}, "إرسال إلى"),
+    OST.el("span", { class: "bb-brand" }, bbMarkSvg(), OST.el("span", {}, "Blackboard"))
+  );
+
+  const feedbackSlot = OST.el("div", {});
+
+  // Concise trust footer (zero em dashes)
+  const trustFooter = OST.el("p", { class: "trust-footer" },
+    OST.svg(ICONS.lock, 14),
+    OST.el("span", {}, "موافقتك لهذا الملف بالذات ولمرة واحدة، وتنتهي خلال 5 دقائق. المساعد لا يستطيع الضغط على هذا الزر.")
+  );
+
+  function syncButton() {
+    const ok = cb.checked && Boolean(token) && remaining > 0;
+    toggleBar.classList.toggle("checked", cb.checked);
+    if (ok) submitBtn.removeAttribute("disabled");
+    else submitBtn.setAttribute("disabled", "disabled");
+  }
+  cb.addEventListener("change", syncButton);
+
+  if (!token) {
+    toggleBar.classList.add("disabled");
+    feedbackSlot.append(
+      OST.el("div", { class: "banner warn" },
+        OST.svg(ICONS.alert, 16),
+        OST.el("div", {}, OST.el("strong", {}, "رمز الموافقة غير موجود. اطلب بطاقة مراجعة جديدة."))
+      )
+    );
+  } else {
+    timerHandle = setInterval(() => {
+      remaining -= 1;
+      const tEl = document.getElementById("ost-timer");
+      if (tEl) tEl.textContent = remaining > 0 ? fmtTimer(remaining) : "منتهي";
+      if (remaining <= 0) {
+        clearInterval(timerHandle);
+        timerHandle = null;
+        statusPill.className = "pill danger";
+        toggleBar.classList.add("disabled");
+        cb.disabled = true;
+        syncButton();
+        feedbackSlot.innerHTML = "";
+        feedbackSlot.append(
+          OST.el("div", { class: "banner warn" },
+            OST.svg(ICONS.clock, 16),
+            OST.el("div", {},
+              OST.el("strong", {}, "انتهت مهلة المراجعة"),
+              OST.el("small", {}, "اطلب من المساعد تجهيز بطاقة مراجعة جديدة لإرسال الملف.")
+            )
+          )
+        );
+        OST.resize();
+      }
+    }, 1000);
+  }
+
+  submitBtn.addEventListener("click", async () => {
+    if (!cb.checked || !token) return;
+    if (timerHandle) { clearInterval(timerHandle); timerHandle = null; }
+    submitBtn.setAttribute("disabled", "disabled");
+    cb.disabled = true;
+    toggleBar.classList.add("disabled");
+    submitBtn.innerHTML = "";
+    submitBtn.append(OST.svg(ICONS.spin, 15, "spin"), OST.el("span", {}, "جاري الإرسال إلى Blackboard..."));
+    feedbackSlot.innerHTML = "";
+
+    try {
+      const r = await OST.callTool("approve_submission", { review_token: token, reviewed_confirmed: true });
+      const out = OST.data(r);
+      if (r.isError || out.error) {
+        statusPill.className = "pill danger";
+        statusPill.textContent = "فشل الإرسال";
+        submitBtn.innerHTML = "";
+        submitBtn.append(OST.svg(ICONS.alert, 15), OST.el("span", {}, "فشل الإرسال"));
+        const detailParts = [];
+        if (out.status) detailParts.push("HTTP " + out.status);
+        if (out.blackboard_message) detailParts.push(String(out.blackboard_message));
+        feedbackSlot.append(
+          OST.el("div", { class: "banner danger" },
+            OST.svg(ICONS.alert, 16),
+            OST.el("div", {},
+              OST.el("strong", {}, out.message || "رفض Blackboard عملية التسليم."),
+              OST.el("small", {}, "لم يتم تأكيد أي تسليم على Blackboard." + (detailParts.length ? " (" + detailParts.join(" · ") + ")" : ""))
+            )
+          )
+        );
+        OST.resize();
+        return;
+      }
+
+      // Success state
+      statusPill.className = "pill ok";
+      statusPill.innerHTML = "";
+      statusPill.append(OST.svg(ICONS.check, 13), OST.el("span", {}, "تم التسليم"));
+      toggleBar.remove();
+      submitBtn.remove();
+      trustFooter.remove();
+      feedbackSlot.append(
+        OST.el("div", { class: "banner ok" },
+          OST.svg(ICONS.checkCircle, 17),
+          OST.el("div", {},
+            OST.el("strong", {}, "تم تسليم الواجب بنجاح على Blackboard"),
+            OST.el("small", { class: "mono" },
+              "Attempt " + (out.attempt_id || "confirmed") +
+              (out.status ? " · " + out.status : "") +
+              (out.receipt_id ? " · Receipt " + out.receipt_id : "") +
+              (out.created ? " · " + out.created : "")
+            )
+          )
+        )
+      );
+    } catch (e) {
+      statusPill.className = "pill danger";
+      statusPill.textContent = "خطأ";
+      feedbackSlot.append(
+        OST.el("div", { class: "banner danger" },
+          OST.svg(ICONS.alert, 16),
+          OST.el("div", {}, OST.el("strong", {}, "فشل الإرسال: " + (e && e.message ? e.message : String(e))))
+        )
+      );
+    }
+    OST.resize();
+  });
+
+  root.append(head, filePanel, checkGrid);
+  if (changesPanel) root.append(changesPanel);
+  root.append(toggleBar, submitBtn);
+  if (feedbackSlot.childNodes.length) root.append(feedbackSlot);
+  else root.append(feedbackSlot);
+  root.append(trustFooter);
+}
+
+OST.start(render);
+</script>
+</body>
+</html>

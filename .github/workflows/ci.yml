@@ -1,0 +1,57 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: |
+          pip install uv
+          uv pip install --system -e ".[dev]"
+          python -m playwright install --with-deps chromium
+      - name: No LLM SDKs (hard line)
+        run: python scripts/check_no_llm_deps.py
+      - name: Tests
+        env:
+          OSTATHLY_BROWSER_PATH: ""
+        run: python -m pytest -q
+
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Known vulnerabilities in dependencies
+        run: |
+          pip install uv pip-audit
+          uv pip compile pyproject.toml -o requirements-audit.txt
+          pip-audit -r requirements-audit.txt --strict
+
+  secrets:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: gitleaks
+        uses: gitleaks/gitleaks-action@v3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

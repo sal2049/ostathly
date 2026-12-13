@@ -1,0 +1,14 @@
+{
+  "name": "ostathly",
+  "owner": { "name": "Salman Alhdairs" },
+  "metadata": {
+    "description": "Ostathly (أستاذلي) — local-first open-source Blackboard MCP server for Saudi universities."
+  },
+  "plugins": [
+    {
+      "name": "ostathly",
+      "source": "./plugins/ostathly",
+      "description": "Read Blackboard courses, deadlines, materials, grades, and submit assignments only after you press Submit on an inline review card."
+    }
+  ]
+}

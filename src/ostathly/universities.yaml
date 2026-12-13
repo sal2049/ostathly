@@ -1,0 +1,414 @@
+# Saudi universities on Blackboard Learn.
+# Source: owner's registry (checked live 1 Nov 2026) + login-page probes (30 Oct 2026).
+# base_url is the canonical host: the login helper starts there and stores cookies only for it.
+# verified: true only after a live login + `ostathly probe` on that university.
+# methods: native | microsoft | cas | saml_portal | nafath | unverified
+# logo (optional): path of the university's logo for the landing page, e.g. assets/unis/uoh.svg.
+#   If omitted, site/build/build.py looks for site/assets/unis/<id>.(svg|png|webp) and otherwise draws a placeholder tile.
+
+- id: uoh
+  short: UoH
+  name_en: University of Ha'il
+  name_ar: جامعة حائل
+  type: public
+  base_url: https://uoh.blackboard.com
+  aliases: []
+  learn_mode: ultra
+  login: {methods: [native, cas], idp_hosts: [], start_url: /, student_sso_url: null}
+  notes: >-
+    Native Blackboard form (biometric option) plus a CAS button. Owner logs in with the native form, no 2FA.
+    Live login and probe on 4 Nov 2026 (docs/evidence/uoh-probe-2026-11-04.md); reviewed submit turned on
+    at the owner's request on 7 Nov 2026.
+  verified: true
+
+- id: qu
+  short: QU
+  name_en: Qassim University
+  name_ar: جامعة القصيم
+  type: public
+  base_url: https://qu.blackboard.com
+  aliases: [https://lms.qu.edu.sa]
+  learn_mode: ultra
+  login:
+    methods: [saml_portal, nafath]
+    idp_hosts: [myqu.qu.edu.sa]
+    start_url: /
+    student_sso_url: /auth-saml/saml/login?apId=_175_1&redirectUrl=https%3A%2F%2Fqu.blackboard.com%2Fultra
+  notes: Separate student/faculty/staff SAML buttons to the MyQU portal (university credentials + Nafath).
+  verified: false
+
+- id: ksu
+  short: KSU
+  name_en: King Saud University
+  name_ar: جامعة الملك سعود
+  type: public
+  base_url: https://lms.ksu.edu.sa
+  aliases: []
+  learn_mode: ultra
+  login: {methods: [saml_portal], idp_hosts: [iam.ksu.edu.sa], start_url: /, student_sso_url: null}
+  notes: Redirects to KSU SSO (PingFederate) with the KSU MFA app.
+  verified: false
+
+- id: kau
+  short: KAU
+  name_en: King Abdulaziz University
+  name_ar: جامعة الملك عبدالعزيز
+  type: public
+  base_url: https://lms.kau.edu.sa
+  aliases: []
+  learn_mode: ultra
+  login: {methods: [unverified], idp_hosts: [], start_url: /, student_sso_url: null}
+  notes: Page blocks automated loading; KAU guides say sign in with the university account.
+  verified: false
+
+- id: imsiu
+  short: IMSIU
+  name_en: Imam Mohammad Ibn Saud Islamic University
+  name_ar: جامعة الإمام محمد بن سعود الإسلامية
+  type: public
+  base_url: https://lms.imamu.edu.sa
+  aliases: [https://imamu.blackboard.com]
+  learn_mode: ultra
+  login: {methods: [saml_portal], idp_hosts: [auth.imamu.edu.sa], start_url: /, student_sso_url: null}
+  notes: Unified login to an RSA SAML IdP that asks for location permission.
+  verified: false
+
+- id: pnu
+  short: PNU
+  name_en: Princess Nourah bint Abdulrahman University
+  name_ar: جامعة الأميرة نورة بنت عبدالرحمن
+  type: public
+  base_url: https://lms.pnu.edu.sa
+  aliases: []
+  learn_mode: ultra
+  login:
+    methods: [native, microsoft]
+    idp_hosts: [sts.pnu.edu.sa]
+    start_url: /
+    student_sso_url: /auth-saml/saml/login?apId=_14_1&redirectUrl=https%3A%2F%2Flms.pnu.edu.sa%2Fultra
+  notes: Blackboard form (academic number + email password, Blackboard TOTP MFA) and an AD FS SSO button.
+  verified: false
+
+- id: uqu
+  short: UQU
+  name_en: Umm Al-Qura University
+  name_ar: جامعة أم القرى
+  type: public
+  base_url: https://lms.uqu.edu.sa
+  aliases: []
+  learn_mode: ultra
+  login: {methods: [saml_portal, nafath], idp_hosts: [uqu.edu.sa], start_url: /, student_sso_url: null}
+  notes: UQU SSO with Nafath, email+password, or passkey.
+  verified: false
+
+- id: tu
+  short: TU
+  name_en: Taif University
+  name_ar: جامعة الطائف
+  type: public
+  base_url: https://lms.tu.edu.sa
+  aliases: []
+  learn_mode: ultra
+  login: {methods: [native, microsoft], idp_hosts: [login.microsoftonline.com], start_url: /, student_sso_url: null}
+  notes: Blackboard form plus a university-email button to Microsoft Entra ID.
+  verified: false
+
+- id: kfu
+  short: KFU
+  name_en: King Faisal University
+  name_ar: جامعة الملك فيصل
+  type: public
+  base_url: https://lms.kfu.edu.sa
+  aliases: []
+  learn_mode: ultra
+  login: {methods: [saml_portal], idp_hosts: [], start_url: /, student_sso_url: null}
+  notes: Custom landing page with one KFU SSO button; IdP not confirmed.
+  verified: false
+
+- id: kku
+  short: KKU
+  name_en: King Khalid University
+  name_ar: جامعة الملك خالد
+  type: public
+  base_url: https://lms.kku.edu.sa
+  aliases: []
+  learn_mode: ultra
+  login: {methods: [cas], idp_hosts: [mysso.kku.edu.sa], start_url: /, student_sso_url: null}
+  notes: Redirects straight to Apereo CAS.
+  verified: false
+
+- id: taibah
+  short: Taibah
+  name_en: Taibah University
+  name_ar: جامعة طيبة
+  type: public
+  base_url: https://lms.taibahu.edu.sa
+  aliases: []
+  learn_mode: ultra
+  login: {methods: [native], idp_hosts: [], start_url: /, student_sso_url: null}
+  notes: Blackboard username and password with MFA.
+  verified: false
+
+- id: ju
+  short: JU
+  name_en: Jouf University
+  name_ar: جامعة الجوف
+  type: public
+  base_url: https://lms.ju.edu.sa
+  aliases: []
+  learn_mode: ultra
+  login: {methods: [native, saml_portal, nafath], idp_hosts: [sso.ju.edu.sa], start_url: /, student_sso_url: null}
+  notes: Nafath, university username/password, or the Jouf SSO button.
+  verified: false
+
+- id: jazanu
+  short: JazanU
+  name_en: Jazan University
+  name_ar: جامعة جازان
+  type: public
+  base_url: https://lms.jazanu.edu.sa
+  aliases: []
+  learn_mode: ultra
+  login: {methods: [native, microsoft], idp_hosts: [login.microsoftonline.com], start_url: /, student_sso_url: null}
+  notes: Blackboard form plus SSO buttons to Microsoft Entra ID (students use ID@stu.jazanu.edu.sa).
+  verified: false
+
+- id: nbu
+  short: NBU
+  name_en: Northern Border University
+  name_ar: جامعة الحدود الشمالية
+  type: public
+  base_url: https://lms.nbu.edu.sa
+  aliases: []
+  learn_mode: ultra
+  login: {methods: [unverified], idp_hosts: [], start_url: /, student_sso_url: null}
+  notes: Page blocks automated loading.
+  verified: false
+
+- id: nu
+  short: NU
+  name_en: Najran University
+  name_ar: جامعة نجران
+  type: public
+  base_url: https://lms.nu.edu.sa
+  aliases: []
+  learn_mode: ultra
+  login: {methods: [cas, nafath, native], idp_hosts: [login.nu.edu.sa], start_url: /, student_sso_url: null}
+  notes: Unified CAS login, a Nafath link, and a fallback Blackboard form.
+  verified: false
+
+- id: ub
+  short: UB
+  name_en: University of Bisha
+  name_ar: جامعة بيشة
+  type: public
+  base_url: https://lms.ub.edu.sa
+  aliases: []
+  learn_mode: ultra
+  login: {methods: [cas, nafath], idp_hosts: [sso.ub.edu.sa], start_url: /, student_sso_url: null}
+  notes: CAS with Nafath (IAM) option.
+  verified: false
+
+- id: su
+  short: SU
+  name_en: Shaqra University
+  name_ar: جامعة شقراء
+  type: public
+  base_url: https://lms.su.edu.sa
+  aliases: []
+  learn_mode: ultra
+  login: {methods: [native], idp_hosts: [], start_url: /, student_sso_url: null}
+  notes: Blackboard username and password with MFA.
+  verified: false
+
+- id: mu
+  short: MU
+  name_en: Majmaah University
+  name_ar: جامعة المجمعة
+  type: public
+  base_url: https://lms.mu.edu.sa
+  aliases: []
+  learn_mode: ultra
+  login: {methods: [microsoft], idp_hosts: [login.microsoftonline.com], start_url: /, student_sso_url: null}
+  notes: Redirects straight to Microsoft Entra ID.
+  verified: false
+
+- id: psau
+  short: PSAU
+  name_en: Prince Sattam bin Abdulaziz University
+  name_ar: جامعة الأمير سطام بن عبدالعزيز
+  type: public
+  base_url: https://lms.psau.edu.sa
+  aliases: []
+  learn_mode: ultra
+  login: {methods: [cas, nafath], idp_hosts: [login.psau.edu.sa], start_url: /, student_sso_url: null}
+  notes: CAS with university account, Mawared QR, or Nafath.
+  verified: false
+
+- id: iu
+  short: IU
+  name_en: Islamic University of Madinah
+  name_ar: الجامعة الإسلامية بالمدينة المنورة
+  type: public
+  base_url: https://ium.blackboard.com
+  aliases: []
+  learn_mode: ultra
+  login: {methods: [native], idp_hosts: [], start_url: /, student_sso_url: null}
+  notes: Blackboard form; username is the student number.
+  verified: false
+
+- id: bu
+  short: BU
+  name_en: Al Baha University
+  name_ar: جامعة الباحة
+  type: public
+  base_url: https://lms.bu.edu.sa
+  aliases: []
+  learn_mode: ultra
+  login: {methods: [native, saml_portal], idp_hosts: [], start_url: /, student_sso_url: null}
+  notes: Blackboard form plus an Al Baha SSO button (IdP unconfirmed).
+  verified: false
+
+- id: uj
+  short: UJ
+  name_en: University of Jeddah
+  name_ar: جامعة جدة
+  type: public
+  base_url: https://lms.uj.edu.sa
+  aliases: []
+  learn_mode: ultra
+  login: {methods: [microsoft], idp_hosts: [sts.uj.edu.sa], start_url: /, student_sso_url: null}
+  notes: Redirects straight to UJ's AD FS.
+  verified: false
+
+- id: ut
+  short: UT
+  name_en: University of Tabuk
+  name_ar: جامعة تبوك
+  type: public
+  base_url: https://lms.ut.edu.sa
+  aliases: []
+  learn_mode: ultra
+  login: {methods: [native], idp_hosts: [], start_url: /, student_sso_url: null}
+  notes: Blackboard username and password with MFA.
+  verified: false
+
+- id: uhb
+  short: UHB
+  name_en: University of Hafr Al Batin
+  name_ar: جامعة حفر الباطن
+  type: public
+  base_url: https://lms.uhb.edu.sa
+  aliases: []
+  learn_mode: ultra
+  login: {methods: [microsoft], idp_hosts: [login.microsoftonline.com], start_url: /, student_sso_url: null}
+  notes: Redirects straight to Microsoft Entra ID.
+  verified: false
+
+- id: seu
+  short: SEU
+  name_en: Saudi Electronic University
+  name_ar: الجامعة السعودية الإلكترونية
+  type: public
+  base_url: https://lms.seu.edu.sa
+  aliases: []
+  learn_mode: ultra
+  login: {methods: [saml_portal, nafath], idp_hosts: [sso.seu.edu.sa], start_url: /, student_sso_url: null}
+  notes: WSO2 SSO with username/email + password, or Nafath.
+  verified: false
+
+- id: ksau-hs
+  short: KSAU-HS
+  name_en: King Saud bin Abdulaziz University for Health Sciences
+  name_ar: جامعة الملك سعود بن عبدالعزيز للعلوم الصحية
+  type: public
+  base_url: https://lms.ksau-hs.edu.sa
+  aliases: []
+  learn_mode: ultra
+  login: {methods: [saml_portal], idp_hosts: [], start_url: /, student_sso_url: null}
+  notes: One "Click Here to Login" SSO button; IdP not confirmed.
+  verified: false
+
+- id: kfupm
+  short: KFUPM
+  name_en: King Fahd University of Petroleum and Minerals
+  name_ar: جامعة الملك فهد للبترول والمعادن
+  type: public
+  base_url: https://kfupm.blackboard.com
+  aliases: []
+  learn_mode: ultra
+  login: {methods: [native], idp_hosts: [], start_url: /, student_sso_url: null}
+  notes: Blackboard username and password (biometric option) only.
+  verified: false
+
+- id: iau
+  short: IAU
+  name_en: Imam Abdulrahman Bin Faisal University
+  name_ar: جامعة الإمام عبدالرحمن بن فيصل
+  type: public
+  base_url: https://vle.iau.edu.sa
+  aliases: []
+  learn_mode: ultra
+  login: {methods: [microsoft], idp_hosts: [login.microsoftonline.com], start_url: /, student_sso_url: null}
+  notes: Separate Faculty and Student SSO buttons; most likely Entra ID.
+  verified: false
+
+- id: kaust
+  short: KAUST
+  name_en: King Abdullah University of Science and Technology
+  name_ar: جامعة الملك عبدالله للعلوم والتقنية
+  type: public
+  base_url: https://kaust.blackboard.com
+  aliases: [https://blackboard.kaust.edu.sa]
+  learn_mode: ultra
+  login: {methods: [saml_portal, native], idp_hosts: [waseet.kaust.edu.sa], start_url: /, student_sso_url: null}
+  notes: KAUST Account button to Shibboleth; Blackboard form behind an alternative-account link.
+  verified: false
+
+- id: pmu
+  short: PMU
+  name_en: Prince Mohammad bin Fahd University
+  name_ar: جامعة الأمير محمد بن فهد
+  type: private
+  base_url: https://blackboard.pmu.edu.sa
+  aliases: []
+  learn_mode: ultra
+  login: {methods: [cas], idp_hosts: [esso.pmu.edu.sa], start_url: /, student_sso_url: null}
+  notes: WSO2 CAS; username is the PMU email without the domain.
+  verified: false
+
+- id: effat
+  short: Effat
+  name_en: Effat University
+  name_ar: جامعة عفت
+  type: private
+  base_url: https://blackboard.effatuniversity.edu.sa
+  aliases: []
+  learn_mode: ultra
+  login: {methods: [native, microsoft], idp_hosts: [], start_url: /, student_sso_url: null}
+  notes: Blackboard form plus an ADFS Login button.
+  verified: false
+
+- id: dah
+  short: DAH
+  name_en: Dar Al-Hekma University
+  name_ar: جامعة دار الحكمة
+  type: private
+  base_url: https://elearning.dah.edu.sa
+  aliases: []
+  learn_mode: ultra
+  login: {methods: [native, microsoft], idp_hosts: [], start_url: /, student_sso_url: null}
+  notes: Blackboard form plus SSO for the DAH Microsoft account.
+  verified: false
+
+- id: ubt
+  short: UBT
+  name_en: University of Business and Technology
+  name_ar: جامعة الأعمال والتكنولوجيا
+  type: private
+  base_url: https://ubt.blackboard.com
+  aliases: []
+  learn_mode: ultra
+  login: {methods: [native, microsoft], idp_hosts: [], start_url: /, student_sso_url: null}
+  notes: Blackboard form plus a "Using Office 365" button.
+  verified: false

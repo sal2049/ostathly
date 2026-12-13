@@ -1,0 +1,21 @@
+{
+  "name": "ostathly",
+  "displayName": "Ostathly (أستاذلي)",
+  "version": "1.0.0",
+  "description": "Connect your Saudi university Blackboard locally — deadlines, course materials, grades, rubric feedback, and human-reviewed assignment submission.",
+  "author": {
+    "name": "Salman Alhdairs",
+    "url": "https://github.com/sal2049/ostathly"
+  },
+  "homepage": "https://github.com/sal2049/ostathly",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/sal2049/ostathly"
+  },
+  "suggestedPrompts": [
+    "وش علي هالأسبوع؟ / What's due this week?",
+    "وش الجديد في مقرراتي ودرجاتي؟ / What's new in my courses and grades?",
+    "اقرأ وصف أقرب واجب ومرفقاته / Read the brief and attachments for my nearest assignment"
+  ],
+  "logo": "assets/logo.svg"
+}
