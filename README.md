@@ -42,8 +42,8 @@ An open-source, local-first MCP server for students at Saudi universities. It ru
 ## How it works
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/architecture-dark.svg">
-  <img alt="Ostathly runs on your computer, between your AI app and your university's Blackboard. There is no server in between." src="docs/assets/architecture-light.svg" width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/architecture-dark.png">
+  <img alt="Ostathly runs on your computer, between your AI app and your university's Blackboard. There is no server in between." src="docs/assets/architecture-light.png" width="100%">
 </picture>
 
 1. **You log in on your university's own page** in a real browser window (Blackboard form, Microsoft, CAS, university portal, Nafath, or 2FA). Ostathly never sees your password and stores only your Blackboard session, encrypted with a key in your OS keychain.
