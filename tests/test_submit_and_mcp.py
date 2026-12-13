@@ -31,11 +31,6 @@ def router():
         yield r
 
 
-@pytest.fixture(autouse=True)
-def allow_unverified(monkeypatch):
-    monkeypatch.setenv("OSTATHLY_SUBMIT_UNVERIFIED", "1")
-
-
 def server_for(settings, store):
     return build_server(settings=settings, hub=Hub(settings, store))
 
@@ -209,26 +204,32 @@ async def test_course_opt_out_via_state_and_cli(settings, store, saved, router):
     assert main(["submit-policy", fakebb.COURSE, "--enable"]) == 0
 
 
-async def test_unverified_university_blocks_submit(settings, store, saved, router, monkeypatch):
+async def test_submit_is_enabled_for_all_universities(settings, store, saved, router, monkeypatch):
+    """Reviewed submit works for every Blackboard university (even before `verified: true`),
+    while still enforcing human-only approval and zero writes until approved."""
     import dataclasses
 
     import ostathly.hub as hub_mod
 
     real_resolve = hub_mod.resolve
     monkeypatch.setattr(hub_mod, "resolve", lambda ref: dataclasses.replace(real_resolve(ref), verified=False))
-    monkeypatch.delenv("OSTATHLY_SUBMIT_UNVERIFIED")
-    fakebb.install(router)
+    seen = fakebb.install(router)
     report = _make_report(settings)
     async with Client(server_for(settings, store), extensions=[AppsSupport()]) as c:
+        who = await c.call_tool("whoami", {})
+        assert who.structured_content["submit_enabled"] is True
         r = await c.call_tool("submit_attempt", {"course_id": fakebb.COURSE, "item_id": "_a1", "file_path": str(report)})
-        assert r.is_error and r.structured_content["error"] == "submit_not_allowed"
+        assert not r.is_error, r.content[0].text
+        assert seen["writes"] == []
+        token = r.meta["ostathly/review_token"]
+        ok = await c.call_tool("approve_submission", {"review_token": token, "reviewed_confirmed": True})
+        assert not ok.is_error and ok.structured_content["submitted"] is True
 
 
-async def test_uoh_submit_is_on_without_override(settings, store, saved, router, monkeypatch):
+async def test_uoh_submit_is_on_without_override(settings, store, saved, router):
     from ostathly.universities import resolve
 
     assert resolve("uoh").verified
-    monkeypatch.delenv("OSTATHLY_SUBMIT_UNVERIFIED")
     seen = fakebb.install(router)
     report = _make_report(settings)
     async with Client(server_for(settings, store), extensions=[AppsSupport()]) as c:

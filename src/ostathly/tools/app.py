@@ -71,7 +71,7 @@ class App:
             "blackboard_session_hint": view["blackboard_session_hint"],
             "connected": connected,
             "locale_hint": "ar" if uni.name_ar else "en",
-            "submit_enabled": self.settings.enable_submit and uni.verified,
+            "submit_enabled": self.settings.enable_submit,
         }
 
     def list_universities(self, query: str | None) -> dict[str, Any]:

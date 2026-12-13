@@ -192,8 +192,7 @@ async def _staged_submit(c, docs):
         ((403, {"status": 403, "code": "bb-rest-attempt-past-due-exception", "message": "past due"}), "submit_not_allowed"),
     ],
 )
-async def test_submit_errors_are_explained_and_not_retried(roots, store, saved, router, monkeypatch, error, code):
-    monkeypatch.setenv("OSTATHLY_SUBMIT_UNVERIFIED", "1")
+async def test_submit_errors_are_explained_and_not_retried(roots, store, saved, router, error, code):
     s, docs = roots
     seen = fakebb.install(router, write_error=error)
     async with Client(build_server(settings=s, hub=Hub(s, store)), extensions=[AppsSupport()]) as c:
@@ -204,8 +203,7 @@ async def test_submit_errors_are_explained_and_not_retried(roots, store, saved, 
     assert len(attempts_posts) == 1  # no retry
 
 
-async def test_session_expiry_mid_submit_is_not_retried(roots, store, saved, router, monkeypatch):
-    monkeypatch.setenv("OSTATHLY_SUBMIT_UNVERIFIED", "1")
+async def test_session_expiry_mid_submit_is_not_retried(roots, store, saved, router):
     s, docs = roots
     seen = fakebb.install(router, write_error=(401, {}))
     refreshed = []

@@ -1,22 +1,17 @@
-"""Reviewed submission (Milestone 7 / Phase B).
+"""Reviewed submission (human-in-the-loop).
 
 Flow:
-  1. `submit_attempt` (model-visible) -> `prepare()`: checks, NO Blackboard write, returns a review
+  1. `submit_attempt` (model-visible) -> `prepare_path()`: checks, NO Blackboard write, returns a review
      payload plus a one-time nonce that is delivered ONLY to the review UI (MCP Apps `_meta`, or a
      local review page that this process opens itself). The model never receives the nonce.
-  2. The student ticks "I reviewed this file" and presses Submit in that UI -> `approve()`:
+  2. The student toggles "I reviewed this file" and presses Submit in that UI -> `approve()`:
      validates nonce (single use, 5 minutes, bound to user + item + file sha256), mints a
      `WriteGrant`, and performs the upload + attempt calls through the GuardedClient.
-
-The Blackboard write endpoints used here are UNVERIFIED until `ostathly probe` confirms them on a
-university; submit stays off for universities whose registry entry is not verified, unless the
-owner sets OSTATHLY_SUBMIT_UNVERIFIED=1 for a supervised test.
 """
 
 from __future__ import annotations
 
 import hashlib
-import os
 import secrets
 import time
 from dataclasses import dataclass
@@ -169,11 +164,6 @@ class SubmissionManager:
         if not self.settings.enable_submit:
             raise SubmitNotAllowed("Submit is turned off in this build.")
         uni = self.hub.pick_university(university)
-        if not uni.verified and os.environ.get("OSTATHLY_SUBMIT_UNVERIFIED") != "1":
-            raise SubmitNotAllowed(
-                f"Submit is not enabled for {uni.short} yet (its Blackboard submission calls are not verified). "
-                "Upload the file on Blackboard yourself.",
-            )
         if self.state.submit_disabled(uni.id, course_id):
             raise SubmitNotAllowed("You turned submit off for this course.")
         info = self.state.get_file(file_id)
