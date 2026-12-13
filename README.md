@@ -86,7 +86,7 @@ See **[Getting started](docs/GETTING_STARTED.md)** for manual installation, CLI 
 ## Lines it never crosses
 
 - **No quizzes, tests, exams, or surveys.** Fail-closed allow-list normalizing both Arabic and English gradebook categories.
-- **Read-only, except one human-approved write.** Files are submitted only after you toggle confirmation and press Submit. Single-use token bound to SHA-256, 5-minute TTL, zero retries.
+- **Human-approved submissions only.** Nothing is ever sent to Blackboard automatically — every submission requires you to toggle confirmation and press Submit yourself on the inline review card (single-use SHA-256 token, 5-minute TTL, zero retries).
 - **No passwords, no accounts, no intermediary server.** Your session stays encrypted on your machine.
 - **No LLM SDKs, no generic "fetch any URL" tool.** CI fails if any LLM SDK is added.
 
