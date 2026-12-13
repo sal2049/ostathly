@@ -1,7 +1,7 @@
 {
   "name": "ostathly",
-  "version": "0.2.0",
-  "description": "Ostathly (أستاذلي): your Saudi university Blackboard inside your AI assistant. Deadlines, lectures, grades, rubric feedback, Arabic-ready docx/pdf/pptx drafts in your professor's template, and reviewed submit.",
+  "version": "1.0.0",
+  "description": "Ostathly (أستاذلي): local-first open-source Blackboard MCP server for Saudi universities — 14 lean tools to read courses, deadlines, materials, grades, rubric feedback, and submit assignments only after you press Submit.",
   "mcpServers": {
     "ostathly": {
       "command": "ostathly",
