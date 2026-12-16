@@ -299,6 +299,20 @@ def _build_record(university: University, me: dict[str, Any], cookies: list[dict
     )
 
 
+# Chrome aborts a load when macOS reports a network change (e.g. an IPv6 address rotating); the page is fine on retry.
+NETWORK_BLIPS = ("ERR_NETWORK_CHANGED", "ERR_NETWORK_IO_SUSPENDED")
+
+
+async def _goto_steady(page, url: str, *, tries: int = 3, **kwargs):
+    for attempt in range(tries):
+        try:
+            return await page.goto(url, **kwargs)
+        except Exception as exc:
+            if attempt == tries - 1 or not any(code in str(exc) for code in NETWORK_BLIPS):
+                raise
+            await asyncio.sleep(1)
+
+
 def _lock_path(settings: Settings, university: University) -> Path:
     return settings.home / f"login-{university.id}.lock"
 
@@ -343,19 +357,34 @@ async def interactive_login(
         raise
     try:
         page = ctx.pages[0] if ctx.pages else await ctx.new_page()
-        await page.goto(university.login_url)
+        try:
+            # domcontentloaded: the form is usable long before every image and script on the page has loaded.
+            await _goto_steady(page, university.login_url, wait_until="domcontentloaded")
+        except Exception as exc:
+            raise OstathlyError(f"Could not open {university.host}. Check your internet connection and try again.", detail=str(exc)[:200])
         log(f"A browser window opened on {university.host}. Log in there the way you normally do.")
         me = None
         active_page = page
+        dropped = False
         deadline = asyncio.get_running_loop().time() + timeout_s
         while asyncio.get_running_loop().time() < deadline:
             if not ctx.pages or all(p.is_closed() for p in ctx.pages):
                 raise OstathlyError("Login window was closed before login finished.")
             active_page = next((p for p in ctx.pages if not p.is_closed()), page)
+            if active_page.url.startswith("chrome-error://"):
+                # A step of the sign-in (often the form POST) was dropped. Reloading would re-send the form, so
+                # start over with a plain GET: it lands in Blackboard if the sign-in went through, else on the login page.
+                if not dropped:
+                    log("The connection dropped during sign-in; reopening Blackboard…")
+                dropped = True
+                try:
+                    await _goto_steady(active_page, university.base_url + "/ultra", wait_until="domcontentloaded")
+                except Exception:
+                    pass  # still offline: the error page stays and the next round tries again
             me = await _whoami(ctx, university.base_url, active_page)
             if me:
                 break
-            await asyncio.sleep(2)
+            await asyncio.sleep(1)
         if not me:
             raise SessionExpired("Login was not completed in time.")
         cookies = filter_cookies(await ctx.cookies(university.base_url), university.host)
@@ -366,8 +395,14 @@ async def interactive_login(
         consent_page = await ctx.new_page()
         await consent_page.set_content(_consent_html(university, names))
         await consent_page.bring_to_front()
-        await consent_page.wait_for_function("window.__ostathlyChoice !== undefined", timeout=timeout_s * 1000)
-        choice = await consent_page.evaluate("window.__ostathlyChoice")
+        try:
+            # Timed polling, not the default animation-frame polling, which stalls while the window is hidden.
+            await consent_page.wait_for_function("window.__ostathlyChoice !== undefined", polling=250, timeout=timeout_s * 1000)
+            choice = await consent_page.evaluate("window.__ostathlyChoice")
+        except Exception as exc:
+            if consent_page.is_closed():
+                raise OstathlyError("The approval window was closed; nothing was saved.")
+            raise SessionExpired("The approval was not given in time; nothing was saved.") from exc
         if choice != "allow":
             raise OstathlyError("Consent was declined; nothing was saved.")
         record = _build_record(university, me, cookies, user_agent)
@@ -398,7 +433,7 @@ async def silent_refresh(university: University, settings: Settings, store: Sess
     try:
         page = ctx.pages[0] if ctx.pages else await ctx.new_page()
         try:
-            await page.goto(university.base_url + "/ultra", wait_until="networkidle", timeout=45000)
+            await _goto_steady(page, university.base_url + "/ultra", wait_until="networkidle", timeout=45000)
         except Exception:
             pass
         me = await _whoami(ctx, university.base_url, page)
