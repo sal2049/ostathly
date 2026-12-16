@@ -128,3 +128,80 @@ async def test_consent_declined_saves_nothing(fake_bb, settings, store, monkeypa
     with pytest.raises(Exception):
         await asyncio.wait_for(login_helper.interactive_login(uni, settings, store, timeout_s=30, log=lambda *_: None), 60)
     assert not store.exists("fake2")
+
+
+async def test_login_recovers_when_the_sign_in_post_is_dropped(fake_bb, settings, store, monkeypatch):
+    """What happened on UoH: Chrome dropped the POST of the sign-in form and the window sat on its error page."""
+    monkeypatch.setenv("OSTATHLY_BROWSER_PATH", CHROMIUM)
+    real_launch = login_helper._launch
+    documents = []
+
+    async def flaky_launch(profile_dir, headless):
+        pw, ctx = await real_launch(profile_dir, True)
+
+        async def handler(route):
+            if route.request.resource_type != "document":
+                return await route.continue_()
+            documents.append(route.request.method)
+            if len(documents) == 1:  # the login page, with no cookies yet; it submits its form straight away
+                return await route.fulfill(
+                    status=200,
+                    content_type="text/html",
+                    body="<form method=post action='/webapps/login/'></form><script>document.forms[0].submit()</script>",
+                )
+            if len(documents) == 2:  # the form POST dies, like ERR_NETWORK_CHANGED
+                return await route.abort("connectionreset")
+            await route.continue_()
+
+        await ctx.route("**/*", handler)
+        return pw, ctx
+
+    monkeypatch.setattr(login_helper, "_launch", flaky_launch)
+    monkeypatch.setattr(login_helper, "_consent_html", lambda u, n: "<script>window.__ostathlyChoice='allow'</script>")
+    uni = University(id="fake3", short="F3", name_en="F3", name_ar="", type="public", base_url=fake_bb)
+    lines = []
+    record = await asyncio.wait_for(login_helper.interactive_login(uni, settings, store, timeout_s=30, log=lines.append), 60)
+    assert record.display_name == "Test Student"
+    assert documents[:3] == ["GET", "POST", "GET"]  # recovered with a GET, never a re-sent form
+    assert any("connection dropped" in line for line in lines)
+
+
+async def test_closing_the_approval_window_saves_nothing(fake_bb, settings, store, monkeypatch):
+    monkeypatch.setenv("OSTATHLY_BROWSER_PATH", CHROMIUM)
+    real_launch = login_helper._launch
+
+    async def headless_launch(profile_dir, headless):
+        return await real_launch(profile_dir, True)
+
+    monkeypatch.setattr(login_helper, "_launch", headless_launch)
+    monkeypatch.setattr(login_helper, "_consent_html", lambda u, n: "<script>setTimeout(() => window.close(), 300)</script>")
+    uni = University(id="fake4", short="F4", name_en="F4", name_ar="", type="public", base_url=fake_bb)
+    with pytest.raises(login_helper.OstathlyError, match="approval window was closed"):
+        await asyncio.wait_for(login_helper.interactive_login(uni, settings, store, timeout_s=30, log=lambda *_: None), 60)
+    assert not store.exists("fake4")
+
+
+def test_goto_retries_network_change_only():
+    class Page:
+        def __init__(self, errors):
+            self.errors, self.calls = list(errors), 0
+
+        async def goto(self, url, **kwargs):
+            self.calls += 1
+            if self.errors:
+                raise RuntimeError(self.errors.pop(0))
+            return "ok"
+
+    blip = "Page.goto: net::ERR_NETWORK_CHANGED at https://uoh.blackboard.com/"
+    page = Page([blip, blip])
+    assert asyncio.run(login_helper._goto_steady(page, "https://x/")) == "ok" and page.calls == 3
+
+    page = Page([blip, blip, blip])
+    with pytest.raises(RuntimeError, match="ERR_NETWORK_CHANGED"):
+        asyncio.run(login_helper._goto_steady(page, "https://x/"))
+    assert page.calls == 3
+
+    page = Page(["net::ERR_NAME_NOT_RESOLVED"])
+    with pytest.raises(RuntimeError, match="NAME_NOT_RESOLVED"):
+        asyncio.run(login_helper._goto_steady(page, "https://x/"))
+    assert page.calls == 1
