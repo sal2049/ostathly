@@ -1,0 +1,23 @@
+{
+  "name": "ostathly",
+  "displayName": "Ostathly (أستاذلي)",
+  "version": "1.0.0",
+  "description": "Connect your Saudi university Blackboard to Cursor: courses, deadlines, materials, grades, rubric feedback, and human-reviewed assignment submission. Quizzes and exams are strictly blocked.",
+  "author": {
+    "name": "Salman Alhdairs",
+    "email": "support@ostathly.app",
+    "url": "https://ostathly.app"
+  },
+  "homepage": "https://ostathly.app",
+  "repository": "https://github.com/sal2049/ostathly",
+  "license": "MIT",
+  "logo": "plugins/antigravity/ostathly/assets/logo.svg",
+  "keywords": [
+    "blackboard",
+    "saudi",
+    "arabic",
+    "education",
+    "students",
+    "mcp"
+  ]
+}
